@@ -1,5 +1,7 @@
 # agy-archive-manager
 
+**简体中文** · [English](./README.en.md)
+
 **Google Antigravity 归档对话管理插件** —— 直接镶嵌在 Antigravity **系统设置 → 本地扩展** 中的原生风格归档管理面板，让你一目了然地查看已归档会话、统计已归档天数与磁盘占用，支持多选批量回档、彻底清理本地残留文件，以及定期自动清理过期归档。
 
 ---
