@@ -283,7 +283,7 @@ test('MCP stdio server responds to initialize, tools/list, and resources/read', 
   await waitForCount(3);
   child.kill();
 
-  assert.equal(responses[0].result.serverInfo.name, 'archive-manager');
+  assert.equal(responses[0].result.serverInfo.name, 'agy-archive-manager');
   const toolNames = responses[1].result.tools.map((t) => t.name);
   assert.ok(toolNames.includes('open_archive_manager'));
   assert.ok(toolNames.includes('delete_archived_conversations'));

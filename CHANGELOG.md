@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.1 (2026-12-01)
+
+- Rename canonical plugin & skill identifier to `agy-archive-manager` to avoid namespace collisions in AGY Market Catalog.
+
 ## v1.0.0 (2026-12-01)
 
 - Initial public release of **agy-archive-manager** (`archive-manager`).
