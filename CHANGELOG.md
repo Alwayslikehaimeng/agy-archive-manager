@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.2 (2026-12-07)
+
+- Fix UTF-8 encoding (remove BOM / mojibake) and update renamed tool/sidecar prefixes in `skills/agy-archive-manager/SKILL.md` (PR #1 by @Purfeather).
+
 ## v1.0.1 (2026-12-01)
 
 - Rename canonical plugin & skill identifier to `agy-archive-manager` to avoid namespace collisions in AGY Market Catalog.
