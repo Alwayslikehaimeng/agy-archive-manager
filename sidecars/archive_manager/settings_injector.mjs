@@ -10,12 +10,12 @@ const PORT_FILE = process.platform === 'darwin'
     ? join(process.env.APPDATA || join(homedir(), 'AppData', 'Roaming'), 'Antigravity', 'DevToolsActivePort')
     : join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'Antigravity', 'DevToolsActivePort');
 
-const ARCHIVE_ICON_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;width:16px;height:16px;display:block;"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>';
+const ARCHIVE_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;width:15px;height:15px;display:block;"><rect width="20" height="5" x="2" y="3" rx="1.5"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>';
 
 export function buildSettingsInjectionScript() {
   return `
     (function() {
-      var VER = '6';
+      var VER = '8';
       if (window.__archiveManagerInstalled === VER) return 'already';
       if (window.__archiveManagerDispose) {
         try { window.__archiveManagerDispose(); } catch {}
@@ -47,13 +47,15 @@ export function buildSettingsInjectionScript() {
       var initUI = ${initArchiveManagerUI.toString()};
 
       var SETTINGS_KEYWORDS = [
-        'general', 'appearance', 'notifications', 'notification', 'permissions', 'permission',
-        'account', 'models', 'model', 'sandbox', 'browser', 'shortcuts', 'keyboard',
-        'app settings', 'privacy', 'about', 'mcp', 'terminal', 'editor', 'agent', 'billing', 'usage', 'token',
-        '常规', '通用', '外观', '通知', '权限', '账户', '账号', '模型', '沙盒',
-        '浏览器', '快捷键', '应用', '应用设置', '隐私', '关于', '终端', '编辑器', '自定义', '用量', '配额', 'token 统计', '对话管理'
+        'general', 'appearance', 'voice', 'audio', 'sound', 'notifications', 'notification',
+        'permissions', 'permission', 'account', 'models', 'model', 'usage', 'sandbox',
+        'browser', 'shortcuts', 'keyboard', 'environment', 'runtime', 'app settings',
+        'privacy', 'feedback', 'about', 'mcp', 'terminal', 'editor', 'agent', 'billing', 'token',
+        '常规', '通用', '外观', '音色', '语音', '通知', '权限', '账户', '账号',
+        '模型', '用量', '配额', '沙盒', '浏览器', '快捷键', '运行环境', '环境',
+        '应用', '隐私', '反馈', '关于', '终端', '编辑器', '自定义', '对话管理'
       ];
-      var MAIN_SIDEBAR_EXCLUDES = ['new conversation', '新对话', '新建对话', 'projects', '项目', 'scheduled tasks', '定时任务'];
+      var MAIN_SIDEBAR_EXCLUDES = ['new conversation', '新对话', '新建对话', 'projects', 'scheduled tasks', '定时任务'];
 
       function isVisible(el) {
         if (!el || !el.isConnected) return false;
@@ -68,10 +70,9 @@ export function buildSettingsInjectionScript() {
       }
 
       function matchesSettingsKeyword(text) {
-        if (!text || text.length > 28) return false;
+        if (!text || text.length > 32) return false;
         for (var i = 0; i < SETTINGS_KEYWORDS.length; i++) {
-          var kw = SETTINGS_KEYWORDS[i];
-          if (text === kw || text.indexOf(kw) === 0) return true;
+          if (text.includes(SETTINGS_KEYWORDS[i])) return true;
         }
         return false;
       }
@@ -124,7 +125,7 @@ export function buildSettingsInjectionScript() {
         var bestNav = null;
         var bestItems = [];
         groups.forEach(function(items, container) {
-          if (items.length < 3) return;
+          if (items.length < 2) return;
           if (!isVisible(container)) return;
           if (looksLikeMainAppSidebar(container)) return;
           if (items.length > bestItems.length) {
@@ -193,7 +194,15 @@ export function buildSettingsInjectionScript() {
           }
         }
 
-        var anchorBtn = localExtAnchor || bestItems.find(function(b) { return b.querySelector('svg'); }) || bestItems[0];
+        var agentAnchor = null;
+        if (!localExtAnchor && !localExtContainer) {
+          agentAnchor = allSidebarButtons.find(function(b) {
+            var t = normalizeLabel(b);
+            return t.includes('内置浏览器') || t === 'browser' || t.includes('模型与用量') || t.includes('系统通知') || t === 'notifications';
+          }) || null;
+        }
+
+        var anchorBtn = localExtAnchor || agentAnchor || bestItems[bestItems.length - 1] || bestItems[0];
         var idleSampleBtn = allSidebarButtons.find(function(b) { return b.querySelector('svg') && isTransparentBg(b); })
           || bestItems.find(function(b) { return isTransparentBg(b); })
           || anchorBtn;
@@ -220,7 +229,9 @@ export function buildSettingsInjectionScript() {
         btnEl: null,
         leftCol: null,
         activeBg: '',
-        hoverBg: ''
+        hoverBg: '',
+        idleIconColor: '',
+        activeIconColor: ''
       };
 
       function syncPaneTheme(pane, refEl) {
@@ -234,14 +245,17 @@ export function buildSettingsInjectionScript() {
 
       function applyButtonActiveStyle(btn, active, isDark) {
         if (!btn) return;
+        var svg = btn.querySelector('svg');
         if (active) {
           btn.setAttribute('data-active', 'true');
           btn.setAttribute('aria-selected', 'true');
           btn.style.backgroundColor = activeState.activeBg || (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)');
+          if (svg) svg.style.color = activeState.activeIconColor || 'currentColor';
         } else {
           btn.removeAttribute('data-active');
           btn.removeAttribute('aria-selected');
           btn.style.backgroundColor = 'transparent';
+          if (svg) svg.style.color = activeState.idleIconColor || (isDark ? 'rgba(255, 255, 255, 0.55)' : 'rgba(0, 0, 0, 0.45)');
         }
       }
 
@@ -340,6 +354,24 @@ export function buildSettingsInjectionScript() {
         }
 
         btn.innerHTML = archiveIconSvg + '<span>归档管理</span>';
+
+        // Match native icon color, size, and stroke weight for both idle and active states
+        var idleSampleSvg = refBtn && refBtn.querySelector ? refBtn.querySelector('svg') : null;
+        var activeSampleSvg = layout.activeSampleBtn && layout.activeSampleBtn.querySelector ? layout.activeSampleBtn.querySelector('svg') : null;
+        activeState.idleIconColor = (idleSampleSvg && getComputedStyle(idleSampleSvg).color)
+          || (themeInfo.isDark ? 'rgba(255, 255, 255, 0.55)' : 'rgba(0, 0, 0, 0.45)');
+        activeState.activeIconColor = (activeSampleSvg && getComputedStyle(activeSampleSvg).color) || 'currentColor';
+
+        var ownSvg = btn.querySelector('svg');
+        if (ownSvg) {
+          if (idleSampleSvg) {
+            var svgCs = getComputedStyle(idleSampleSvg);
+            if (svgCs.width && svgCs.width !== 'auto') ownSvg.style.width = svgCs.width;
+            if (svgCs.height && svgCs.height !== 'auto') ownSvg.style.height = svgCs.height;
+            if (svgCs.opacity) ownSvg.style.opacity = svgCs.opacity;
+          }
+          ownSvg.style.color = activeState.idleIconColor;
+        }
 
         btn.addEventListener('mouseenter', function() {
           if (!activeState.open) btn.style.backgroundColor = activeState.hoverBg;
