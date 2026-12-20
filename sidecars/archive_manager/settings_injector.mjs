@@ -15,7 +15,7 @@ const ARCHIVE_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="
 export function buildSettingsInjectionScript() {
   return `
     (function() {
-      var VER = '8';
+      var VER = '9';
       if (window.__archiveManagerInstalled === VER) return 'already';
       if (window.__archiveManagerDispose) {
         try { window.__archiveManagerDispose(); } catch {}
@@ -141,15 +141,15 @@ export function buildSettingsInjectionScript() {
         var contentPane = null;
         var splitParent = null;
 
-        for (var depth = 0; depth < 10 && leftCol && leftCol.parentElement && leftCol.parentElement !== document.body; depth++) {
+        for (var depth = 0; depth < 12 && leftCol && leftCol.parentElement && leftCol.parentElement !== document.body; depth++) {
           var parentEl = leftCol.parentElement;
           var leftRect = leftCol.getBoundingClientRect();
-          if (leftRect.width >= 120 && leftRect.width <= 380) {
+          if (leftRect.width >= 120 && leftRect.width <= 440) {
             var siblings = Array.from(parentEl.children).filter(function(ch) {
               if (ch === leftCol || ch.id === 'agy-archive-manager-settings-pane') return false;
               if (!isVisible(ch)) return false;
               var r = ch.getBoundingClientRect();
-              return r.left >= leftRect.right - 16 && r.width >= 260 && r.height >= 200;
+              return r.left >= leftRect.right - 32 && r.width >= 260 && r.height >= 200;
             });
             if (siblings.length > 0) {
               contentPane = siblings[0];
@@ -259,9 +259,38 @@ export function buildSettingsInjectionScript() {
         }
       }
 
+      function ensureHostStyle() {
+        var styleEl = document.getElementById('agy-archive-manager-host-css');
+        if (!styleEl) {
+          styleEl = document.createElement('style');
+          styleEl.id = 'agy-archive-manager-host-css';
+          styleEl.textContent =
+            '[data-am-archive-active="1"] button:not(#agy-archive-manager-settings-btn),' +
+            '[data-am-archive-active="1"] a:not(#agy-archive-manager-settings-btn),' +
+            '[data-am-archive-active="1"] [role="tab"]:not(#agy-archive-manager-settings-btn) {' +
+            '  background-color: transparent !important;' +
+            '  background: transparent !important;' +
+            '}' +
+            '[data-am-archive-active="1"] button:not(#agy-archive-manager-settings-btn):hover,' +
+            '[data-am-archive-active="1"] a:not(#agy-archive-manager-settings-btn):hover,' +
+            '[data-am-archive-active="1"] [role="tab"]:not(#agy-archive-manager-settings-btn):hover {' +
+            '  background-color: var(--am-host-hover, rgba(128, 128, 128, 0.06)) !important;' +
+            '}' +
+            '[data-am-archive-active="1"] button:not(#agy-archive-manager-settings-btn) svg,' +
+            '[data-am-archive-active="1"] a:not(#agy-archive-manager-settings-btn) svg,' +
+            '[data-am-archive-active="1"] [role="tab"]:not(#agy-archive-manager-settings-btn) svg {' +
+            '  color: var(--am-host-idle-icon, inherit) !important;' +
+            '}';
+          document.head.appendChild(styleEl);
+        }
+      }
+
       function closeArchivePane() {
         if (!activeState.open) return;
         activeState.open = false;
+        if (activeState.leftCol) {
+          activeState.leftCol.removeAttribute('data-am-archive-active');
+        }
         if (activeState.paneEl) activeState.paneEl.style.display = 'none';
         if (activeState.contentPane && activeState.contentPane.isConnected) {
           activeState.contentPane.style.display = activeState.contentPane.dataset.amPrevDisplay || '';
@@ -284,6 +313,7 @@ export function buildSettingsInjectionScript() {
 
         if (layout.contentPane && layout.contentPane.parentElement) {
           var cs = getComputedStyle(layout.contentPane);
+          pane.className = layout.contentPane.className || '';
           pane.style.cssText = 'display:none;flex:1 1 0%;min-width:0;width:100%;height:100%;overflow-y:auto;box-sizing:border-box;';
           if (cs.backgroundColor) pane.style.setProperty('--am-bg', cs.backgroundColor);
           if (pane.parentElement !== layout.contentPane.parentElement) {
@@ -383,18 +413,21 @@ export function buildSettingsInjectionScript() {
         btn.addEventListener('click', function(e) {
           e.preventDefault();
           e.stopPropagation();
+          if (activeState.open) return;
+
+          ensureHostStyle();
           var latest = findSettingsLayout() || layout;
           var res = ensurePane(latest);
           activeState.contentPane = latest.contentPane;
           activeState.leftCol = latest.leftCol;
           activeState.btnEl = btn;
-
-          if (activeState.open) {
-            closeArchivePane();
-            return;
-          }
-
           activeState.open = true;
+
+          if (latest.leftCol) {
+            latest.leftCol.style.setProperty('--am-host-hover', activeState.hoverBg || 'rgba(128, 128, 128, 0.06)');
+            latest.leftCol.style.setProperty('--am-host-idle-icon', activeState.idleIconColor || 'inherit');
+            latest.leftCol.setAttribute('data-am-archive-active', '1');
+          }
           applyButtonActiveStyle(btn, true, res.isDark);
 
           if (latest.contentPane) {
@@ -448,9 +481,11 @@ export function buildSettingsInjectionScript() {
         var li = document.getElementById('agy-archive-manager-settings-li');
         var btn = document.getElementById('agy-archive-manager-settings-btn');
         var pane = document.getElementById('agy-archive-manager-settings-pane');
+        var hostCss = document.getElementById('agy-archive-manager-host-css');
         if (li) li.remove();
         else if (btn) btn.remove();
         if (pane) pane.remove();
+        if (hostCss) hostCss.remove();
         window.__archiveManagerInstalled = '';
       };
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.4 (2026-12-20)
+
+- Make "归档管理" a mutually exclusive peer tab in Antigravity Settings (automatically clears native tab highlight while active and restores seamlessly on tab switch).
+- Inherit the native Settings right-hand content pane layout classes for flush, peer-level embedding.
+
 ## v1.0.3 (2026-12-19)
 
 - Adapt Settings page CDP injector to the updated Antigravity Settings sidebar layout and labels (`PREFERENCES` / `AGENT` groups, Chinese/English substring matching).
