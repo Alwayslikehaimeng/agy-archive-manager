@@ -15,7 +15,7 @@ const ARCHIVE_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="
 export function buildSettingsInjectionScript() {
   return `
     (function() {
-      var VER = '14';
+      var VER = '15';
       if (window.__archiveManagerInstalled === VER) return 'already';
       if (window.__archiveManagerDispose) {
         try { window.__archiveManagerDispose(); } catch {}
@@ -100,14 +100,20 @@ export function buildSettingsInjectionScript() {
         return { isDark: Boolean(prefersDark), bgColor: '' };
       }
 
+      function isInsidePopupMenu(el) {
+        if (!el || !el.closest) return false;
+        return Boolean(el.closest('[role="menu"], [role="listbox"], [data-radix-menu-content], [data-radix-popper-content-wrapper], [data-slot="context-menu-content"], [data-slot="dropdown-menu-content"]'));
+      }
+
       function findSettingsLayout() {
-        var clickables = document.querySelectorAll('button, a, [role="tab"], [role="menuitem"]');
+        var clickables = document.querySelectorAll('button, a, [role="tab"]');
         var groups = new Map();
 
         for (var i = 0; i < clickables.length; i++) {
           var el = clickables[i];
           if (el.id === 'agy-archive-manager-settings-btn') continue;
           if (!isVisible(el)) continue;
+          if (isInsidePopupMenu(el)) continue;
           var label = normalizeLabel(el);
           if (!matchesSettingsKeyword(label)) continue;
 
@@ -160,16 +166,22 @@ export function buildSettingsInjectionScript() {
           leftCol = parentEl;
         }
 
+        if (!splitParent || !contentPane) return null;
+
+        // Verify the sidebar column genuinely belongs to the Settings page (>=3 Settings items or Settings search box)
+        var sidebarRoot = leftCol;
+        var allSidebarButtons = Array.from(sidebarRoot.querySelectorAll('button, a, [role="tab"]'))
+          .filter(function(b) { return b.id !== 'agy-archive-manager-settings-btn' && isVisible(b) && !isInsidePopupMenu(b); });
+        var totalSettingsHits = allSidebarButtons.filter(function(b) { return matchesSettingsKeyword(normalizeLabel(b)); }).length;
+        var hasSettingsSearch = Boolean(sidebarRoot.querySelector('input[placeholder*="搜索设置"], input[placeholder*="Search settings" i]'));
+        if (totalSettingsHits < 3 && !hasSettingsSearch) return null;
+
         // Prefer anchoring inside the "本地扩展" section (right after "Token 统计")
         function isTransparentBg(el) {
           if (!el) return true;
           var bg = getComputedStyle(el).backgroundColor || '';
           return !bg || bg === 'transparent' || bg === 'rgba(0, 0, 0, 0)';
         }
-
-        var sidebarRoot = splitParent ? leftCol : bestNav;
-        var allSidebarButtons = Array.from(sidebarRoot.querySelectorAll('button, a, [role="tab"], [role="menuitem"]'))
-          .filter(function(b) { return b.id !== 'agy-archive-manager-settings-btn' && isVisible(b); });
 
         var localExtAnchor = allSidebarButtons.find(function(b) {
           var t = normalizeLabel(b);

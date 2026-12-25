@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.0 (2026-12-25)
+
+- Add **Subagent Cleanup** (`子代理清理`) tab with triple safety locks, recursive root-parent grouping, orphan brain isolation, reversible OS Recycle Bin / Trash (`trash.mjs`), independent scheduled cleanup, and new MCP tools (`list_subagent_sessions`, `preview_subagent_cleanup`, `delete_subagent_sessions`) (PR #2 by @Purfeather).
+- Prevent Settings injector from matching file right-click context menus or dropdown popovers (`isInsidePopupMenu` + strict 2-column Settings validation).
+- Keep `plugin.json` `suggestedPrompts` within the 3-item AGY Market limit.
+
 ## v1.0.4 (2026-12-20)
 
 - Make "归档管理" a mutually exclusive peer tab in Antigravity Settings (automatically clears native tab highlight while active and restores seamlessly on tab switch).
